@@ -1,0 +1,9 @@
+{
+  "error": "invalid_grant",
+  "error_description": "AADSTS53003: Access has been blocked by Conditional Access policies. The access policy does not allow token issuance. Trace ID: 00000000-0000-0000-0000-000000000000 Correlation ID: 00000000-0000-0000-0000-000000000000 Timestamp: 2024-01-01 00:00:00Z",
+  "error_codes": [53003],
+  "timestamp": "2024-01-01 00:00:00Z",
+  "trace_id": "00000000-0000-0000-0000-000000000000",
+  "correlation_id": "00000000-0000-0000-0000-000000000000",
+  "error_uri": "https://login.microsoftonline.com/error?code=53003"
+}

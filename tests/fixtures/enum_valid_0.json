@@ -1,0 +1,14 @@
+{
+  "Username": "user@example.com",
+  "Display": "user@example.com",
+  "IfExistsResult": 0,
+  "ThrottleStatus": 0,
+  "Credentials": {
+    "PrefCredential": 1,
+    "HasPassword": true
+  },
+  "EstsProperties": {
+    "UserTenantBranding": null,
+    "DomainType": 3
+  }
+}

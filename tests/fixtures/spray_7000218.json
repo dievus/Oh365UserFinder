@@ -1,0 +1,9 @@
+{
+  "error": "invalid_client",
+  "error_description": "AADSTS7000218: The request body must contain the following parameter: 'client_assertion' or 'client_secret'. Trace ID: 00000000-0000-0000-0000-000000000000 Correlation ID: 00000000-0000-0000-0000-000000000000 Timestamp: 2024-01-01 00:00:00Z",
+  "error_codes": [7000218],
+  "timestamp": "2024-01-01 00:00:00Z",
+  "trace_id": "00000000-0000-0000-0000-000000000000",
+  "correlation_id": "00000000-0000-0000-0000-000000000000",
+  "error_uri": "https://login.microsoftonline.com/error?code=7000218"
+}

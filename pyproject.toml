@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oh365userfinder"
+version = "1.2.0"
+description = "Identify valid Microsoft 365 accounts/domains and classify ROPC spray responses."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [{ name = "The Mayor" }]
+dependencies = [
+    "requests>=2.32.0,<3",
+    "colorama>=0.4.6,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+oh365userfinder = "oh365userfinder:cli"
+
+[tool.setuptools]
+py-modules = ["oh365userfinder"]
+
+[tool.setuptools.packages.find]
+include = ["functions*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

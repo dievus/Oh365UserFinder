@@ -1,66 +1,115 @@
-# Oh365 User Finder v1.1.2
+# Oh365 User Finder v1.2.0
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/M4M03Q2JN)
+Oh365UserFinder identifies valid Microsoft 365 accounts and domains by parsing
+`GetCredentialType` responses, and can classify ROPC token responses during an
+authorized password spray. Throttling is detected and the same name is retried
+after a backoff instead of aborting or double-sleeping.
 
-<p align="center">
-  <img src="https://github.com/dievus/Oh365UserFinder/blob/main/images/oh365userfinder1.jpg" />
-</p>
+## IfExistsResult
 
-Oh365UserFinder is used for identifying valid o365 accounts and domains without the risk of account lockouts.  The tool parses responses to identify the "IfExistsResult" flag is null or not, and responds appropriately if the user is valid.  The tool will attempt to identify false positives based on response, and either automatically create a waiting period to allow the throttling value to reset, or warn the user to increase timeouts between attempts.  
+The tool reads `IfExistsResult` from JSON (not substring matches):
 
-Oh365UserFinder can also easily identify if a domain exists in o365 using the -d or --domain flag.  This saves the trouble of copying the url from notes and entering it into the URL bar with the target domain.
+| Value | Meaning | Treatment |
+|------:|---------|-----------|
+| 0 | Exists | Valid |
+| 1 | NotExist | Invalid |
+| 5 | ExistsInOtherMicrosoftIDP | Valid |
+| 6 | ExistsInBothIDPs | Valid |
 
-With version 1.1.0, password spraying is now possible. If MFA is enabled, the tool SHOULD identify it when reporting a valid account. Keep in mind that account lockouts are possible if too many incorrect attempts are made. Make sure to consult with your client to determine the lockout policy if you have any concerns.
+`ThrottleStatus` of `1`/`2` (or `IfExistsResult` `2`) is treated as throttling.
+The same email is retried after the backoff; the inter-request `--timeout` pause
+is applied only after a non-throttled result.
+
+### Desktop SSO (`DesktopSsoEnabled`)
+
+`DesktopSsoEnabled` is a **tenant/domain capability flag** for Seamless SSO, not
+a per-user login result. Microsoft returns it as `true` for both existing and
+missing users in an SSO-enabled tenant, so it never overrides
+`IfExistsResult`:
+
+- `IfExistsResult` `0`/`5`/`6` + `DesktopSsoEnabled: true` → **valid**
+- `IfExistsResult` `1` + `DesktopSsoEnabled: true` → **invalid**
+- Only an unrecognized `IfExistsResult` is reported as `desktop_sso`
+  (inconclusive).
+
+### `IsOtherIdpSupported` (required)
+
+The request sent to `GetCredentialType` must include `IsOtherIdpSupported: true`,
+matching the real login page. Without it, Microsoft returns `IfExistsResult: 1`
+("not found") for accounts whose credential lives in another Microsoft identity
+provider, such as passwordless / consumer accounts — even though the account
+exists. With it, those accounts correctly return `5`
+(`ExistsInOtherMicrosoftIDP`), which is treated as valid. This applies whether
+or not Seamless SSO is enabled.
+
+If an account still returns `1` after this, it is usually one of:
+
+- an email alias, shared-mailbox alias, or distribution list rather than the
+  account UPN,
+- a mail contact (mail flows, but it has no Entra ID login),
+- an account that exists only on-premises and is not synced to Entra ID,
+- an account in a different tenant.
+
+Check the actual UPN or try the tenant's `*.onmicrosoft.com` UPN.
+
+## Password spray classification
+
+Token responses are `json.loads`'d and mapped by AADSTS code / `access_token`.
+Only outcomes that indicate the supplied password was accepted increment the
+credential counter (for example a returned access token, or MFA-required codes
+`50076` / `50079`). Codes such as `7000218` (missing client secret/assertion),
+`53003` / `50158` (conditional access), and `50055` (expired password) are
+reported but do **not** increment that counter. Unknown codes are printed and
+also do not increment it.
+
+Spray still uses the existing public client id and `graph.windows.net` resource
+on the ROPC token endpoint. Replacing that endpoint is separate from fixing
+mislabeled results; the classifier is what makes outcomes trustworthy.
 
 ## Usage
-##### Installing Oh365UserFinder
-```git clone https://github.com/dievus/oh365userfinder.git```
 
-##### Change directories to Oh365UserFinder and run:
-```pip3 install -r requirements.txt```
-
-This will run the install script to add necessary dependencies to your system.
-
-```python3 oh365userfinder.py -h```
-
-##### This will output the help menu, which contains the following flags:
-
-```-h, --help - Lists the help options\n
--e, --email - Required for running Oh365UserFinder against a single email account\n
--r, --read - Reads from a text file containing emails (ex. -r emails.txt)\n
--t, --timeout - Sets a pause between attempts in seconds (ex. -t 60)\n
--w, --write - Writes valid emails to a text document (ex. -w validemails.txt)\n
--c, --csv - Writes valid emails to a CSV file (ex. -c validemails.csv)\n
--d, --domain - Checks if the listed domain is valid or not (ex. -d mayorsec.com)\n
---verbose - Outputs test verbosely\n
--ps, --pwspray - Password sprays a list of accounts\n
--p, --password - Password to be tested\n
--el, --elist - Emails to be tested
+```bash
+git clone https://github.com/dievus/oh365userfinder.git
+cd oh365userfinder
+pip3 install -r requirements.txt
+python3 oh365userfinder.py -h
 ```
 
-### Examples Commands
+### Flags
 
-##### Validate a Domain Name in O365
-```python3 oh365userfinder.py -d mayorsec.com```
+```
+-h, --help          Help
+-d, --domain        Check whether a domain exists in Microsoft 365
+-e, --email         Test a single email
+-r, --read          Read emails from a file
+-t, --timeout       Integer seconds to pause between successful requests
+-w, --write         Write valid emails to a text file (once per run)
+-c, --csv           Write results to CSV (once per run; overwrites)
+-v, --verbose       Verbose output (never prints passwords)
+-gs, --pwspray      Password spray mode
+-p, --password      Password (prefer OH365_PASSWORD or an interactive prompt)
+-el, --elist        Email list for spray
+-l, --lockout       Non-interactive lockout pause in minutes after 3 lockouts
+--confirm-spray     Required confirmation before spray runs
+```
 
-##### Validate a single email
-```python3 oh365userfinder.py -e test@test.com```
+Modes `-d`, `-e`, `-r`, and `-gs` are mutually exclusive.
 
-##### Validate a list of emails and write to file
-```python3 oh365userfinder.py -r testemails.txt -w valid.txt```
+### Examples
 
-##### Validate a list of emails, write to file and timeout between requests
-```python3 oh365userfinder.py -r emails.txt -w validemails.txt -t 30```
+```bash
+python3 oh365userfinder.py -d mayorsec.com
+python3 oh365userfinder.py -e test@test.com -c result.csv
+python3 oh365userfinder.py -r emails.txt -w valid.txt -t 30
+python3 oh365userfinder.py -r emails.txt -c validemails.csv -t 30
+OH365_PASSWORD='...' python3 oh365userfinder.py -gs --elist emails.txt --confirm-spray --lockout 5
+```
 
-##### Validate a list of emails and write to CSV
-```python3 oh365userfinder.py -r emails.txt -c validemails.csv -t 30```
+## Notes
 
-##### Password Spray a list of emails
-```python3 oh365userfinder.py -p <password> --pwspray --elist <listname>```
+Microsoft can return unreliable results when throttling. Increase `-t` if needed.
+Only use password spray against tenants you are authorized to test.
 
+## Acknowledgements
 
-### Notes
-Make note that Microsoft does have some defense in place that can, from time to time, provide false positives in feedback.  If you suspect that this is occurring take a pause in testing, and return and increase the duration between attempts using the -t flag.
-
-### Acknowledgements
-This started as a port over from Python2 to Python3 of a tool named o365Creeper developed by Korey Mckinley, and it quickly spiraled into what it is now.
+Started as a Python 3 port of o365Creeper by Korey Mckinley.

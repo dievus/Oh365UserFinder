@@ -1,0 +1,11 @@
+{
+  "token_type": "Bearer",
+  "scope": "user_impersonation",
+  "expires_in": "3599",
+  "ext_expires_in": "3599",
+  "expires_on": "0000000000",
+  "not_before": "0000000000",
+  "resource": "https://graph.windows.net",
+  "access_token": "REDACTED_ACCESS_TOKEN",
+  "refresh_token": "REDACTED_REFRESH_TOKEN"
+}
