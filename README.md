@@ -6,10 +6,6 @@
   <img src="images/oh365userfinder1.jpg" alt="Oh365 User Finder" />
 </p>
 
-<p align="center">
-  <strong>Find valid Microsoft 365 accounts and domains &mdash; fast, quiet, and lockout-safe.</strong>
-</p>
-
 Oh365UserFinder identifies valid Microsoft 365 accounts and domains without the
 risk of account lockouts. It talks directly to the same `GetCredentialType`
 endpoint the Microsoft login page uses, reads `IfExistsResult` from the JSON
